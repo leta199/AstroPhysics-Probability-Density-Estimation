@@ -11,12 +11,14 @@ output: pdf_document
 suppressMessages(library(ggplot2))
 suppressMessages(library(tidyverse))
 suppressMessages(library(ggplot2))
+suppressMessages(library(ggdensity))
 suppressMessages(library(tidyverse))
 suppressMessages(library(plot3D))
 suppressMessages(library(fitdistrplus))
 suppressMessages(library(rcompanion))
 suppressMessages(library(MASS))
 suppressMessages(library(mclust))
+suppressMessages(library(mvtnorm))
 ```
 
 ```{r}
@@ -606,12 +608,39 @@ ggplot(data2, aes(x = star_temp_k)) +
     color = "gray3")
 ```
 2D DENSITY ESTIMATION 
+```{r}
+ggplot(data2, aes(star_temp_k, equilibrium_temp_k)) +
+  geom_hdr()
+```
+```{r}
+matrix_2d_density_table <- data.frame(data2$star_temp_k, data2$equilibrium_temp_k)
+temp_2D <- as.matrix(matrix_2d_density_table)
+fit2 <- Mclust(temp_2D)
+summary(fit2)
+```
+
+```{r}
+star_temp_sequence <- seq(min(data2$star_temp_k),max(data2$star_temp_k), length.out = 200)
+equil_temp_sequence <- seq(min(data2$equilibrium_temp_k), max(data2$equilibrium_temp_k), length.out = 200)
+twoD_grid <- expand.grid(star_temp_sequence, equil_temp_sequence)
+
+mean <- fit2$parameters$mean
+pro <- fit2$parameters$pro
+sd <- fit2$parameters$variance$sigma
+
+twoD_grid$density <- rowSums(sapply(seq_along(pro), function(k) {
+  pro[k] * dmvnorm(as.matrix(twoD_grid[, 1:2]), mean = mean[, k], sigma = sd[, , k])
+}))
+
+```
 
 
 ```{r}
 ggplot(data2, aes(x = planet_radius_earth)) +
   geom_histogram(fill = "lightgreen") +
   theme_dark() +
+  geom_vline(xintercept = 1.5) +
+  geom_vline(xintercept = 2)
   
 ```
 
