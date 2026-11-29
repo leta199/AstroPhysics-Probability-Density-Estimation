@@ -19,6 +19,7 @@ suppressMessages(library(rcompanion))
 suppressMessages(library(MASS))
 suppressMessages(library(mclust))
 suppressMessages(library(mvtnorm))
+suppressMessages(library(plotly))
 ```
 
 ```{r}
@@ -620,6 +621,7 @@ summary(fit2)
 ```
 
 ```{r}
+twoD_table <- data.frame(data2$star_temp_k, data2$equilibrium_temp_k)
 star_temp_sequence <- seq(min(data2$star_temp_k),max(data2$star_temp_k), length.out = 200)
 equil_temp_sequence <- seq(min(data2$equilibrium_temp_k), max(data2$equilibrium_temp_k), length.out = 200)
 twoD_grid <- expand.grid(star_temp_sequence, equil_temp_sequence)
@@ -632,6 +634,48 @@ twoD_grid$density <- rowSums(sapply(seq_along(pro), function(k) {
   pro[k] * dmvnorm(as.matrix(twoD_grid[, 1:2]), mean = mean[, k], sigma = sd[, , k])
 }))
 
+
+```
+
+```{r}
+ggplot() +
+  geom_raster(data = twoD_grid, aes(x = Var1, y = Var2 , fill = density)) +
+  geom_contour(data = twoD_grid, aes(x = Var1, y = Var2 , z = density),
+               color = "white", alpha = 0.5, bins = 12) +
+  geom_point(data = twoD_table, aes(x = data2.star_temp_k, y = data2.equilibrium_temp_k),
+             color = "cyan", alpha = 0.25, size = 0.8) +
+  scale_fill_viridis_c(option = "magma") +
+  labs(
+    title = "2D Gaussian Mixture Probability Landscape (8-Component VEE)",
+    x = "Star Temperature (K)",
+    y = "Equilibrium Temperature (K)",
+    fill = "Density"
+  ) +
+  theme_dark()
+```
+
+```{r}
+z_mat <- t(matrix(
+  twoD_grid$density,
+  nrow = length(star_temp_sequence),
+  ncol = length(equil_temp_sequence)
+))
+
+plot_ly(
+  x = ~star_temp_sequence,
+  y = ~equil_temp_sequence,
+  z = ~z_mat,
+  type = "surface",
+  colorscale = "Magma"
+) %>%
+  layout(
+    title = "3D Gaussian Mixture Probability Landscape",
+    scene = list(
+      xaxis = list(title = "Star Temperature (K)"),
+      yaxis = list(title = "Equilibrium Temperature (K)"),
+      zaxis = list(title = "Probability Density")
+    )
+  )
 ```
 
 
@@ -640,7 +684,9 @@ ggplot(data2, aes(x = planet_radius_earth)) +
   geom_histogram(fill = "lightgreen") +
   theme_dark() +
   geom_vline(xintercept = 1.5) +
-  geom_vline(xintercept = 2)
+  geom_vline(xintercept = 2) +
+  xlim(c(0,1.8))
+  
   
 ```
 
